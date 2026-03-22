@@ -30,6 +30,7 @@ export const DEFAULT_STROKE_STYLE: StrokeStyle = {
   width: 2,
   tool: 'pen',
   roughness: 1.2,
+  fontFamily: '"Comic Sans MS", "Chalkboard SE", sans-serif',
 };
 
 // ─── Canvas background styling ───────────────────────────────────────────
