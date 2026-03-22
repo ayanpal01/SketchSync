@@ -20,6 +20,7 @@ export default function InputControllerContent() {
   const [currentStyle, setCurrentStyle] = useState<StrokeStyle>(DEFAULT_STROKE_STYLE);
   const [isJoined, setIsJoined] = useState(false);
   const [displayAspectRatio, setDisplayAspectRatio] = useState<number | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [error, setError] = useState('');
   const socketInitialized = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
@@ -58,6 +59,12 @@ export default function InputControllerContent() {
       setIsJoined(true);
       setError('');
       setDisplayAspectRatio(data.displayAspectRatio);
+      setTheme(data.theme);
+      if (data.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
       saveSession(data.sessionCode, 'input');
     });
 
@@ -114,6 +121,15 @@ export default function InputControllerContent() {
       canvasRef.current?.clear();
     });
 
+    socket.on(SocketEvents.THEME_CHANGE, ({ theme: newTheme }) => {
+      setTheme(newTheme);
+      if (newTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    });
+
     return () => {
       disconnectSocket();
       socketInitialized.current = false;
@@ -147,6 +163,11 @@ export default function InputControllerContent() {
     canvasRef.current?.updateElement(element);
   }, []);
 
+  const handleElementDelete = useCallback((elementId: string) => {
+    socketRef.current?.emit(SocketEvents.ELEMENT_DELETE, { elementId });
+    canvasRef.current?.removeElement(elementId);
+  }, []);
+
   // ── Tool actions ───────────────────────────────────────────────────
 
   const handleUndo = useCallback(() => {
@@ -167,6 +188,16 @@ export default function InputControllerContent() {
 
   const handleStyleChange = useCallback((partial: Partial<StrokeStyle>) => {
     setCurrentStyle(prev => ({ ...prev, ...partial }));
+  }, []);
+
+  const handleThemeChange = useCallback((newTheme: 'light' | 'dark') => {
+    setTheme(newTheme);
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    socketRef.current?.emit(SocketEvents.THEME_CHANGE, { theme: newTheme });
   }, []);
 
   // ── Fullscreen Request ─────────────────────────────────────────────
@@ -233,9 +264,9 @@ export default function InputControllerContent() {
   }
 
   // ── Connected – show drawing pad ───────────────────────────────────
-
+ 
   return (
-    <main className="relative w-screen h-screen bg-[#eceeef] flex items-center justify-center overflow-hidden">
+    <main className="relative w-screen h-screen bg-[var(--bg-primary)] flex items-center justify-center overflow-hidden">
       
       {/* Portrait Mode Warning Overlay */}
       <div className="hidden portrait:flex fixed inset-0 z-[100] bg-gray-900 flex-col items-center justify-center text-white p-8 md:hidden">
@@ -262,15 +293,16 @@ export default function InputControllerContent() {
       </button>
 
       <div 
-        className="relative bg-white shadow-sm overflow-hidden"
+        className="relative bg-white shadow-lg overflow-hidden"
         style={{
-          width: '100%',
-          maxHeight: '100%',
-          aspectRatio: displayAspectRatio ? `${displayAspectRatio}` : 'auto'
+          width: displayAspectRatio ? `min(100vw, calc(100vh * ${displayAspectRatio}))` : '100vw',
+          height: displayAspectRatio ? `min(100vh, calc(100vw / ${displayAspectRatio}))` : '100vh',
+          margin: 'auto',
+          boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
         }}
       >
         {/* Canvas visibility on device */}
-        <CanvasBoard ref={canvasRef} />
+        <CanvasBoard ref={canvasRef} theme={theme} />
 
         {/* Touch drawing surface */}
         <TouchController
@@ -280,6 +312,7 @@ export default function InputControllerContent() {
           onStrokeEnd={handleStrokeEnd}
           onElementAdd={handleElementAdd}
           onElementUpdate={handleElementUpdate}
+          onElementDelete={handleElementDelete}
           getElements={() => canvasRef.current?.getElements() || []}
         />
       </div>
@@ -310,6 +343,8 @@ export default function InputControllerContent() {
         onRedo={handleRedo}
         onClear={handleClear}
         connectionStatus={connectionStatus}
+        theme={theme}
+        onThemeChange={handleThemeChange}
       />
     </main>
   );

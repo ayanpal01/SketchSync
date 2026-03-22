@@ -7,7 +7,6 @@ import type {
   ServerToClientEvents,
   ClientToServerEvents,
   SessionData,
-  BoardElement,
   StrokeElement,
   StrokePoint,
   StrokeStyle,
@@ -16,7 +15,7 @@ import { SocketEvents } from '../types/socket-events';
 
 // ─── Configuration ───────────────────────────────────────────────────────
 
-const PORT = parseInt(process.env.SOCKET_PORT || '4000', 10);
+const PORT = parseInt(process.env.SOCKET_PORT || process.env.PORT || '4000', 10);
 const SESSION_EXPIRY_MS = 30 * 60 * 1000; // 30 minutes
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_STROKES_PER_SESSION = 5000;
@@ -113,6 +112,7 @@ io.on('connection', (socket) => {
       elements: [],
       undoneElements: [],
       displayAspectRatio: data?.aspectRatio || 16/9,
+      theme: 'light',
     };
 
     sessions.set(sessionCode, session);
@@ -124,6 +124,7 @@ io.on('connection', (socket) => {
       sessionCode,
       isInputConnected: false,
       displayAspectRatio: session.displayAspectRatio,
+      theme: session.theme,
     });
 
     console.log(`[Session] Created: ${sessionCode} by ${socket.id}`);
@@ -158,6 +159,7 @@ io.on('connection', (socket) => {
       sessionCode: session.sessionCode,
       isInputConnected: true,
       displayAspectRatio: session.displayAspectRatio,
+      theme: session.theme,
     });
 
     // Notify display
@@ -196,6 +198,7 @@ io.on('connection', (socket) => {
         sessionCode: session.sessionCode,
         isInputConnected: session.inputSocketId !== null,
         displayAspectRatio: session.displayAspectRatio,
+        theme: session.theme,
       });
     } else {
       session.inputSocketId = socket.id;
@@ -205,6 +208,7 @@ io.on('connection', (socket) => {
         sessionCode: session.sessionCode,
         isInputConnected: true,
         displayAspectRatio: session.displayAspectRatio,
+        theme: session.theme,
       });
       // Notify display
       if (session.displaySocketId) {
@@ -386,6 +390,19 @@ io.on('connection', (socket) => {
     session.undoneElements = [];
 
     socket.to(session.sessionCode).emit(SocketEvents.CLEAR_DONE);
+  });
+
+  socket.on(SocketEvents.THEME_CHANGE, ({ theme }) => {
+    const mapping = socketToSession.get(socket.id);
+    if (!mapping) return;
+
+    const session = sessions.get(mapping.sessionCode);
+    if (!session) return;
+
+    touchSession(session);
+    session.theme = theme;
+    // Propagate to all in room including the sender's other devices
+    socket.to(session.sessionCode).emit(SocketEvents.THEME_CHANGE, { theme });
   });
 
   // ── Disconnect ─────────────────────────────────────────────────────

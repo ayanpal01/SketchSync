@@ -2,8 +2,8 @@
 
 import React, { useRef, useEffect, useCallback, useState, useImperativeHandle, forwardRef } from 'react';
 import rough from 'roughjs';
-import type { BoardElement, StrokeElement, StrokePoint, StrokeStyle } from '@/types/socket-events';
-import { getRoughOptions, CANVAS_BG_COLOR, GRID_CONFIG } from '@/lib/rough-config';
+import type { BoardElement, StrokePoint, StrokeStyle } from '@/types/socket-events';
+import { getRoughOptions } from '@/lib/rough-config';
 
 // ─── Types ───────────────────────────────────────────────────────────────
 
@@ -29,11 +29,12 @@ export interface CanvasBoardHandle {
 
 interface CanvasBoardProps {
   className?: string;
+  theme?: 'light' | 'dark';
 }
 
 // ─── Component ───────────────────────────────────────────────────────────
 
-const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className = '' }, ref) => {
+const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className = '', theme = 'light' }, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [elements, setElements] = useState<BoardElement[]>([]);
   const activeStrokesRef = useRef<Map<string, ActiveStroke>>(new Map());
@@ -66,12 +67,14 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
   // ── Draw dot grid background ────────────────────────────────────────
 
   const drawGrid = useCallback((ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = GRID_CONFIG.color;
-    for (let x = 0; x < w; x += GRID_CONFIG.size) {
-      for (let y = 0; y < h; y += GRID_CONFIG.size) {
-        ctx.beginPath();
-        ctx.arc(x, y, GRID_CONFIG.dotSize, 0, Math.PI * 2);
-        ctx.fill();
+    const step = 30;
+    ctx.beginPath();
+    // Get grid color from CSS variable
+    const gridColor = getComputedStyle(document.body).getPropertyValue('--grid-color') || 'rgba(0,0,0,0.05)';
+    ctx.fillStyle = gridColor;
+    for (let x = 0; x < w; x += step) {
+      for (let y = 0; y < h; y += step) {
+        ctx.fillRect(x, y, 1, 1);
       }
     }
   }, []);
@@ -137,6 +140,20 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
     }
   }, []);
 
+  const getAdaptiveColor = useCallback((color: string, theme?: 'light' | 'dark') => {
+    if (!theme) return color;
+    const inkBlack = '#1e1e1e'.toLowerCase();
+    const inkWhite = '#ffffff'.toLowerCase();
+    const target = color.toLowerCase();
+    
+    if (theme === 'dark') {
+      if (target === inkBlack) return '#ffffff';
+    } else {
+      if (target === inkWhite) return '#1e1e1e';
+    }
+    return color;
+  }, []);
+
   // ── Full canvas redraw ──────────────────────────────────────────────
 
   const redrawCanvas = useCallback(() => {
@@ -153,7 +170,9 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = CANVAS_BG_COLOR;
+    // Get background color from CSS variable
+    const bgColor = getComputedStyle(document.body).getPropertyValue('--bg-primary') || '#fafafa';
+    ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, w, h);
     drawGrid(ctx, w, h);
 
@@ -162,12 +181,13 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
     // Draw elements from state
     for (const el of elements) {
       if (el.type === 'stroke') {
-        renderStroke(ctx, rc, el.points, el.style, w, h);
+        const adaptiveStyle = { ...el.style, color: getAdaptiveColor(el.style.color, theme) };
+        renderStroke(ctx, rc, el.points, adaptiveStyle, w, h);
       } else if (el.type === 'text') {
         ctx.save();
-        ctx.fillStyle = el.color;
-        // Use a generic hand-drawn looking font
-        ctx.font = `${Math.min(w, h) * (el.fontSize / 1000)}px "Comic Sans MS", "Chalkboard SE", sans-serif`;
+        ctx.fillStyle = getAdaptiveColor(el.color, theme);
+        const font = el.fontFamily || '"Comic Sans MS", "Chalkboard SE", sans-serif';
+        ctx.font = `${el.fontSize}px ${font}`;
         ctx.textBaseline = 'top';
         ctx.fillText(el.text, el.x * w, el.y * h);
         ctx.restore();
@@ -187,11 +207,12 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
 
     // Draw active strokes from ref
     for (const [, activeStroke] of activeStrokesRef.current) {
-      renderStroke(ctx, rc, activeStroke.points, activeStroke.style, w, h);
+      const adaptiveStyle = { ...activeStroke.style, color: getAdaptiveColor(activeStroke.style.color, theme) };
+      renderStroke(ctx, rc, activeStroke.points, adaptiveStyle, w, h);
     }
 
     ctx.restore();
-  }, [drawGrid, renderStroke, elements]);
+  }, [drawGrid, renderStroke, elements, getAdaptiveColor, theme]);
 
   // ── Canvas setup with DPI scaling ───────────────────────────────────
 
@@ -207,6 +228,11 @@ const CanvasBoard = forwardRef<CanvasBoardHandle, CanvasBoardProps>(({ className
 
     redrawCanvas();
   }, [dimensions, redrawCanvas]);
+
+  // Trigger redraw on theme change
+  useEffect(() => {
+    redrawCanvas();
+  }, [theme, redrawCanvas]);
 
   // ── Animation loop for active strokes ───────────────────────────────
 

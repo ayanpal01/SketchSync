@@ -23,12 +23,7 @@ function HeroIllustration() {
         {/* Phone */}
         <rect x="215" y="60" width="55" height="95" rx="8" stroke="#d1d5db" strokeWidth="2" fill="#fafafa" />
         <rect x="221" y="70" width="43" height="75" rx="3" fill="#f3f4f6" />
-        {/* Finger drawing */}
-        <path d="M232 95 Q240 85, 250 100 T255 110" stroke="#1971c2" strokeWidth="2" fill="none" strokeLinecap="round" style={{ strokeDasharray: 50, animation: 'drawLine 1.5s ease-in-out infinite alternate' }} />
-        {/* Touch indicator */}
-        <circle cx="245" cy="105" r="6" fill="#1971c2" opacity="0.15" />
-        <circle cx="245" cy="105" r="3" fill="#1971c2" opacity="0.3" />
-
+        <rect x="221" y="70" width="43" height="75" rx="3" fill="#f3f4f6" />
         {/* Connection line */}
         <path d="M200 95 Q210 90, 215 95" stroke="#1971c2" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" />
         <path d="M200 105 Q210 100, 215 105" stroke="#1971c2" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.5" />

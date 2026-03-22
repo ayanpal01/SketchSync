@@ -23,6 +23,7 @@ export const SocketEvents = {
   ELEMENT_ADD: "element-add",
   ELEMENT_UPDATE: "element-update",
   ELEMENT_DELETE: "element-delete",
+  THEME_CHANGE: "theme-change",
 } as const;
 
 // ─── Drawing Tool Types ──────────────────────────────────────────────────
@@ -34,6 +35,7 @@ export interface StrokeStyle {
   width: number;
   tool: DrawingTool;
   roughness: number;
+  fontFamily: string;
 }
 
 // ─── Stroke Data ─────────────────────────────────────────────────────────
@@ -68,6 +70,7 @@ export interface TextElement extends BaseElement {
   y: number;
   color: string;
   fontSize: number;
+  fontFamily: string;
 }
 
 export interface ImageElement extends BaseElement {
@@ -93,6 +96,7 @@ export interface SessionData {
   elements: BoardElement[];
   undoneElements: BoardElement[];
   displayAspectRatio: number;
+  theme: 'light' | 'dark';
 }
 
 export interface SessionInfo {
@@ -100,6 +104,7 @@ export interface SessionInfo {
   sessionCode: string;
   isInputConnected: boolean;
   displayAspectRatio: number;
+  theme: 'light' | 'dark';
 }
 
 // ─── Color Palette (Excalidraw-inspired) ─────────────────────────────────
@@ -116,6 +121,13 @@ export const COLOR_PALETTE = [
 ] as const;
 
 export const STROKE_WIDTHS = [1, 2, 3, 5, 8] as const;
+
+export const FONT_FAMILIES = [
+  { id: 'drawing', name: 'Hand-drawn', value: '"Comic Sans MS", "Chalkboard SE", sans-serif' },
+  { id: 'sans', name: 'Sans Serif', value: 'system-ui, -apple-system, sans-serif' },
+  { id: 'serif', name: 'Serif', value: 'Georgia, serif' },
+  { id: 'mono', name: 'Monospace', value: 'monospace' },
+] as const;
 
 // ─── Server → Client Events ─────────────────────────────────────────────
 
@@ -141,6 +153,7 @@ export interface ServerToClientEvents {
   [SocketEvents.ELEMENT_ADD]: (data: { element: BoardElement }) => void;
   [SocketEvents.ELEMENT_UPDATE]: (data: { element: BoardElement }) => void;
   [SocketEvents.ELEMENT_DELETE]: (data: { elementId: string }) => void;
+  [SocketEvents.THEME_CHANGE]: (data: { theme: 'light' | 'dark' }) => void;
 }
 
 // ─── Client → Server Events ─────────────────────────────────────────────
@@ -167,4 +180,5 @@ export interface ClientToServerEvents {
   [SocketEvents.ELEMENT_ADD]: (data: { element: BoardElement }) => void;
   [SocketEvents.ELEMENT_UPDATE]: (data: { element: BoardElement }) => void;
   [SocketEvents.ELEMENT_DELETE]: (data: { elementId: string }) => void;
+  [SocketEvents.THEME_CHANGE]: (data: { theme: 'light' | 'dark' }) => void;
 }

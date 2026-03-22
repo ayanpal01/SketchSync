@@ -40,12 +40,12 @@ export default function QRCodeBox({ sessionCode, isInputConnected }: QRCodeBoxPr
 
   return (
     <div className="fixed top-6 right-6 z-40 animate-fadeIn">
-      <div className="bg-white/95 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-100 p-5 flex flex-col items-center gap-4 max-w-[220px]"
+      <div className="bg-white/95 dark:bg-zinc-800/95 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-100 dark:border-zinc-700 p-5 flex flex-col items-center gap-4 max-w-[220px]"
         style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06)' }}
       >
         {/* Title */}
         <div className="text-center">
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-medium mb-1">
+          <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider font-medium mb-1">
             Scan to connect
           </p>
         </div>
@@ -64,10 +64,10 @@ export default function QRCodeBox({ sessionCode, isInputConnected }: QRCodeBoxPr
 
         {/* Session Code */}
         <div className="text-center w-full">
-          <p className="text-xs text-gray-400 mb-1.5">or enter code</p>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mb-1.5">or enter code</p>
           <button
             onClick={handleCopyCode}
-            className="group relative font-mono text-xl font-bold tracking-[0.2em] text-gray-800 bg-gray-50 hover:bg-gray-100 rounded-xl px-4 py-2.5 w-full transition-all active:scale-95"
+            className="group relative font-mono text-xl font-bold tracking-[0.2em] text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-zinc-900 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-xl px-4 py-2.5 w-full transition-all active:scale-95 border border-transparent dark:border-zinc-700"
             title="Click to copy"
           >
             {formattedCode}
@@ -78,7 +78,7 @@ export default function QRCodeBox({ sessionCode, isInputConnected }: QRCodeBoxPr
         </div>
 
         {/* Waiting indicator */}
-        <div className="flex items-center gap-2 text-xs text-gray-400">
+        <div className="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
           <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
           Waiting for device...
         </div>

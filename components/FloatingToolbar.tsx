@@ -92,6 +92,37 @@ function DownloadIcon() {
   );
 }
 
+function SunIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="5" />
+      <line x1="12" y1="1" x2="12" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="23" />
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+      <line x1="1" y1="12" x2="3" y2="12" />
+      <line x1="21" y1="12" x2="23" y2="12" />
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+const FONT_FAMILIES = [
+  { id: 'drawing', name: 'Hand-drawn', value: '"Comic Sans MS", "Chalkboard SE", sans-serif' },
+  { id: 'sans', name: 'Sans Serif', value: 'system-ui, -apple-system, sans-serif' },
+  { id: 'serif', name: 'Serif', value: 'Georgia, serif' },
+  { id: 'mono', name: 'Monospace', value: 'monospace' },
+];
+
 // ─── Types ───────────────────────────────────────────────────────────────
 
 interface FloatingToolbarProps {
@@ -105,6 +136,8 @@ interface FloatingToolbarProps {
   onExportPDF?: () => void;
   connectionStatus: 'connected' | 'disconnected' | 'connecting';
   sessionCode?: string;
+  theme?: 'light' | 'dark';
+  onThemeChange?: (theme: 'light' | 'dark') => void;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────
@@ -120,10 +153,20 @@ export default function FloatingToolbar({
   onExportPDF,
   connectionStatus,
   sessionCode,
+  theme = 'light',
+  onThemeChange,
 }: FloatingToolbarProps) {
   const [showColors, setShowColors] = useState(false);
   const [showWidths, setShowWidths] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  const [showFonts, setShowFonts] = useState(false);
+
+  const isDark = theme === 'dark';
+
+  const toggleTheme = () => {
+    const newTheme = isDark ? 'light' : 'dark';
+    onThemeChange?.(newTheme);
+  };
 
   const isInput = mode === 'input';
 
@@ -131,6 +174,7 @@ export default function FloatingToolbar({
     onStyleChange({ tool });
     setShowColors(false);
     setShowWidths(false);
+    setShowFonts(false);
   };
 
   return (
@@ -140,9 +184,9 @@ export default function FloatingToolbar({
       transform: 'translateX(-50%)',
     }}>
       {/* Color picker popup */}
-      {showColors && isInput && (
+      {showColors && (
         <div
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white rounded-xl shadow-lg border border-gray-100 p-3 flex gap-2 animate-fadeIn"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] border border-gray-100/50 dark:border-zinc-700/50 p-3 flex gap-2 animate-fadeIn"
           style={{ animation: 'fadeIn 0.15s ease-out' }}
         >
           {COLOR_PALETTE.map((color) => (
@@ -162,26 +206,48 @@ export default function FloatingToolbar({
       )}
 
       {/* Stroke width popup */}
-      {showWidths && isInput && (
+      {showWidths && (
         <div
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white rounded-xl shadow-lg border border-gray-100 p-3 flex gap-3 items-center animate-fadeIn"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] border border-gray-100/50 dark:border-zinc-700/50 p-3 flex gap-3 items-center animate-fadeIn"
           style={{ animation: 'fadeIn 0.15s ease-out' }}
         >
           {STROKE_WIDTHS.map((w) => (
             <button
               key={w}
               onClick={() => { onStyleChange({ width: w }); setShowWidths(false); }}
-              className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-50 active:scale-95"
+              className="flex items-center justify-center w-10 h-10 rounded-lg transition-all hover:bg-gray-50 dark:hover:bg-zinc-700 active:scale-95"
               style={{
-                background: currentStyle.width === w ? '#e7f5ff' : 'transparent',
+                background: currentStyle.width === w ? (isDark ? 'rgba(51, 154, 240, 0.2)' : '#e7f5ff') : 'transparent',
                 border: currentStyle.width === w ? '2px solid #1971c2' : '2px solid transparent',
               }}
               aria-label={`Stroke width ${w}`}
             >
               <div
-                className="rounded-full bg-gray-800"
+                className="rounded-full bg-gray-800 dark:bg-zinc-200"
                 style={{ width: `${Math.max(4, w * 3)}px`, height: `${Math.max(4, w * 3)}px` }}
               />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Font family popup */}
+      {showFonts && (
+        <div
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] border border-gray-100/50 dark:border-zinc-700/50 p-2 flex flex-col gap-1 min-w-[140px] animate-fadeIn"
+          style={{ animation: 'fadeIn 0.15s ease-out' }}
+        >
+          {FONT_FAMILIES.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => { onStyleChange({ fontFamily: f.value }); setShowFonts(false); }}
+              className="px-4 py-2 text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 rounded-lg text-left transition-colors flex items-center justify-between"
+              style={{ fontFamily: f.value }}
+            >
+              {f.name}
+              {currentStyle.fontFamily === f.value && (
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-sm" />
+              )}
             </button>
           ))}
         </div>
@@ -190,18 +256,18 @@ export default function FloatingToolbar({
       {/* Export popup */}
       {showExport && mode === 'display' && (
         <div
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white rounded-xl shadow-lg border border-gray-100 p-2 flex flex-col gap-1 min-w-[140px] animate-fadeIn"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-zinc-800/95 backdrop-blur-md rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.12)] border border-gray-100/50 dark:border-zinc-700/50 p-2 flex flex-col gap-1 min-w-[140px] animate-fadeIn"
           style={{ animation: 'fadeIn 0.15s ease-out' }}
         >
           <button
             onClick={() => { onExportPNG?.(); setShowExport(false); }}
-            className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg text-left transition-colors"
+            className="px-4 py-2 text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 rounded-lg text-left transition-colors"
           >
             Export as PNG
           </button>
           <button
             onClick={() => { onExportPDF?.(); setShowExport(false); }}
-            className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg text-left transition-colors"
+            className="px-4 py-2 text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 rounded-lg text-left transition-colors"
           >
             Export as PDF
           </button>
@@ -209,7 +275,7 @@ export default function FloatingToolbar({
       )}
 
       {/* Main toolbar */}
-      <div className="flex items-center gap-1 bg-white/95 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-100 px-2 py-1.5"
+      <div className="flex items-center gap-1 bg-white/95 dark:bg-zinc-800/95 dark:secondary-border-zinc-700 backdrop-blur-sm rounded-2xl shadow-lg border border-gray-100 dark:border-zinc-700 px-2 py-1.5"
         style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.06)' }}
       >
         <>
@@ -224,7 +290,7 @@ export default function FloatingToolbar({
               <SelectIcon active={currentStyle.tool === 'select'} />
             </button>
 
-            <div className="w-px h-6 bg-gray-200 mx-1" />
+            <div className="w-px h-6 bg-gray-200 dark:bg-zinc-700 mx-1" />
 
             {/* Pen tool */}
             <button
@@ -270,7 +336,19 @@ export default function FloatingToolbar({
               <ImageIcon active={currentStyle.tool === 'image'} />
             </button>
 
-            <div className="w-px h-6 bg-gray-200 mx-1" />
+            {currentStyle.tool === 'text' && (
+              <button
+                onClick={() => { setShowFonts(!showFonts); setShowColors(false); setShowWidths(false); }}
+                className={`p-2.5 rounded-xl transition-all active:scale-95 ${
+                  showFonts ? 'bg-blue-50 text-blue-600' : 'text-gray-500 hover:bg-gray-50'
+                }`}
+                title="Change Font Family"
+              >
+                <div className="font-serif text-lg leading-none pt-0.5">Ag</div>
+              </button>
+            )}
+
+            <div className="w-px h-6 bg-gray-200 dark:bg-zinc-700 mx-1" />
 
             {/* Color picker trigger */}
             <button
@@ -316,6 +394,17 @@ export default function FloatingToolbar({
               aria-label="Redo"
             >
               <RedoIcon />
+            </button>
+
+            <div className="w-px h-6 bg-gray-200 dark:bg-zinc-700 mx-1" />
+
+            {/* Theme Toggle */}
+            <button
+              onClick={toggleTheme}
+              className="p-2.5 rounded-xl text-gray-500 transition-all hover:bg-gray-50 active:scale-95"
+              title="Toggle Dark Mode"
+            >
+              {isDark ? <SunIcon /> : <MoonIcon />}
             </button>
 
             {/* Clear */}

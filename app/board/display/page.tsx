@@ -19,6 +19,7 @@ export default function DisplayBoardPage() {
   const [isInputConnected, setIsInputConnected] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<'connected' | 'disconnected' | 'connecting'>('connecting');
   const [currentStyle, setCurrentStyle] = useState<StrokeStyle>(DEFAULT_STROKE_STYLE);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const socketInitialized = useRef(false);
   const socketRef = useRef<ReturnType<typeof connectSocket> | null>(null);
 
@@ -55,6 +56,12 @@ export default function DisplayBoardPage() {
     socket.on(SocketEvents.SESSION_CREATED, (data) => {
       setSessionCode(data.sessionCode);
       setIsInputConnected(data.isInputConnected);
+      setTheme(data.theme);
+      if (data.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
       saveSession(data.sessionCode, 'display');
     });
 
@@ -149,6 +156,11 @@ export default function DisplayBoardPage() {
     canvasRef.current?.updateElement(element);
   }, []);
 
+  const handleElementDelete = useCallback((elementId: string) => {
+    socketRef.current?.emit(SocketEvents.ELEMENT_DELETE, { elementId });
+    canvasRef.current?.removeElement(elementId);
+  }, []);
+
   // ── Tool actions ───────────────────────────────────────────────────
 
   const handleUndo = useCallback(() => {
@@ -167,6 +179,15 @@ export default function DisplayBoardPage() {
 
   const handleStyleChange = useCallback((partial: Partial<StrokeStyle>) => {
     setCurrentStyle(prev => ({ ...prev, ...partial }));
+  }, []);
+
+  const handleThemeChange = useCallback((newTheme: 'light' | 'dark') => {
+    setTheme(newTheme);
+    if (newTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
   }, []);
 
   // ── Export functions ───────────────────────────────────────────────
@@ -208,9 +229,9 @@ export default function DisplayBoardPage() {
   // ── Render ─────────────────────────────────────────────────────────
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden" style={{ cursor: 'default' }}>
+    <main className="relative w-screen h-screen overflow-hidden bg-[var(--bg-primary)]" style={{ cursor: 'default' }}>
       {/* Canvas */}
-      <CanvasBoard ref={canvasRef} />
+      <CanvasBoard ref={canvasRef} theme={theme} />
 
       <TouchController
         currentStyle={currentStyle}
@@ -219,6 +240,7 @@ export default function DisplayBoardPage() {
         onStrokeEnd={handleStrokeEnd}
         onElementAdd={handleElementAdd}
         onElementUpdate={handleElementUpdate}
+        onElementDelete={handleElementDelete}
         getElements={() => canvasRef.current?.getElements() || []}
       />
 
@@ -274,6 +296,8 @@ export default function DisplayBoardPage() {
         onExportPDF={handleExportPDF}
         connectionStatus={connectionStatus}
         sessionCode={sessionCode}
+        theme={theme}
+        onThemeChange={handleThemeChange}
       />
     </main>
   );

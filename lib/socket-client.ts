@@ -6,15 +6,20 @@ import type { ServerToClientEvents, ClientToServerEvents } from '@/types/socket-
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const getSocketUrl = () => {
-  if (typeof window === 'undefined') return process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+  // Always prioritize the environment variable if it's set (production)
+  if (process.env.NEXT_PUBLIC_SOCKET_URL) {
+    return process.env.NEXT_PUBLIC_SOCKET_URL;
+  }
 
-  // If we're on a non-localhost hostname (e.g. 192.168.x.x), use that for the socket too
+  if (typeof window === 'undefined') return 'http://localhost:4000';
+
+  // If we're on a local network (e.g. 192.168.x.x), use that for the socket too
   const hostname = window.location.hostname;
   if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
     return `http://${hostname}:4000`;
   }
 
-  return process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:4000';
+  return 'http://localhost:4000';
 };
 
 const SOCKET_URL = getSocketUrl();
